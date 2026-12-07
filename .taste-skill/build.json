@@ -1,0 +1,11 @@
+{
+ "page": "index.html",
+ "url": null,
+ "root": null,
+ "kind": "software",
+ "category": "herramienta de revisión de código en tiempo real para equipos de desarrollo",
+ "primary": "Empieza una revisión gratis",
+ "rounds": 3,
+ "start": "2026-12-06T20:13:11.675Z",
+ "by": "gate.mjs --start"
+}

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es" data-type="software" data-radius="soft">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hunk — revisión de código en tiempo real para equipos</title>
+<meta name="description" content="Hunk lee cada pull request al abrirse, propone el cambio exacto y aplica sugerencias sin salir del editor.">
+<meta name="site-kind" content="software">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hunk — revisión de código en tiempo real para equipos">
+<meta property="og:description" content="Hunk lee cada pull request al abrirse, propone el cambio exacto y aplica sugerencias sin salir del editor.">
+<meta property="og:image" content="share.jpg">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f7f9fa">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root{
+--p-bg:#f7f9fa; --p-surface:#ecf0f2; --p-ink:#1f3038; --p-muted:#5d6b72;
+--p-accent:#0d7480; --p-accent-ink:#ffffff; --p-action:#0d7480; --p-action-ink:#ffffff;
+--p-inv-bg:#1f3038; --p-inv-surface:#2c3c44; --p-inv-ink:#f7f9fa; --p-inv-muted:#9ea7ab;
+--p-inv-accent:#f7f9fa; --p-inv-accent-ink:#1f3038; --p-inv-action:#f7f9fa; --p-inv-action-ink:#1f3038;
+--font-display:"Epilogue",system-ui,sans-serif; --font-text:"Epilogue",system-ui,sans-serif;
+--font-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+--display-weight:400; --display-tracking:-0.035em; --display-tracking-xl:-0.045em; --ly-scale:0.97;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js"><link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/counter-rolls/moment.js"><link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
+<style>
+/* --- ventana de la app (variante clara) --- */
+.hero__window{--ground-bg:#e6edf0;background:linear-gradient(180deg,#dfe9ec 0%,#eef3f5 45%,var(--p-bg) 100%)}
+.d-win{width:min(720px,92vw);border-radius:14px;overflow:hidden;border:1px solid rgba(31,48,56,.14);box-shadow:0 24px 60px -24px rgba(31,48,56,.35),0 2px 8px rgba(31,48,56,.08);background:#fbfdfd}
+.d-win__bar{display:flex;align-items:center;gap:10px;padding:9px 14px;background:#eef2f4;border-bottom:1px solid rgba(31,48,56,.1)}
+.d-win__bar i{width:10px;height:10px;border-radius:50%;background:#c7d2d7}
+.d-win__bar span{font-family:var(--font-mono);font-size:11.5px;color:var(--p-muted);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-win__body{padding:14px;display:flex;justify-content:center;background:#fbfdfd}
+.ui-diff{width:100%;max-width:560px}
+/* --- filas de producto (sección oscura) --- */
+.hunk-rows{display:grid;margin-top:var(--s-6)}
+.hunk-row{display:grid;grid-template-columns:1fr auto;gap:var(--s-4);padding:var(--s-4) 0;border-top:1px solid var(--line)}
+.hunk-row:last-child{border-bottom:1px solid var(--line)}
+.hunk-row span{color:var(--inv-muted,#9ea7ab)}
+/* --- estadísticas (counter rolls) --- */
+.hunk-stats{row-gap:var(--s-8);align-content:start}
+.hunk-stat{border-top:1px solid var(--line);padding-top:var(--s-4);display:grid;gap:var(--s-2)}
+@media (min-width:640px){.hunk-stats{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="nav__logo" href="#"><span class="mark" data-mark="ring"></span>Hunk</a>
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item"><a class="nav__link" href="#producto">Producto</a></div>
+      <div class="nav__item"><a class="nav__link" href="#resultados">Resultados</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary btn--sm" href="#contacto">Empieza una revisión gratis</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-label="Abrir menú"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="contenido">
+
+<section class="hero hero--centred" data-enter aria-labelledby="titulo-hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#producto"><span>Hunk 1.0</span><span>revisión automática de diffs</span></a>
+        <h1 id="titulo-hero">Revisiones de código en tiempo real para equipos</h1>
+        <p class="hero__lead">Hunk lee cada pull request al abrirse y propone el cambio exacto. Tu equipo aprueba diffs en minutos, no en días.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#contacto">Empieza una revisión gratis</a>
+          <a class="btn btn--secondary" href="#producto">Ver cómo funciona</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hero__window" data-fx="gradient-mesh" data-fx-seed="hunk42">
+    <div class="ly-piece">
+      <div class="d-win">
+        <div class="d-win__bar"><i></i><i></i><i></i><span>Hunk · northwind/api — pull #482</span></div>
+        <div class="d-win__body">
+          <div class="ui ui-panel ui-diff" data-ui="diff-review" data-ui-loop>
+  <div class="ui-diff__head">
+    <svg class="ui-icon ui-diff__fold" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>
+    <span class="ui-diff__tool" aria-hidden="true"><img src="assets/ui/icons/typescript.svg" alt=""></span>
+    <span class="ui-diff__repo">northwind/api</span><i class="ui-diff__slash" aria-hidden="true">/</i>
+    <span class="ui-diff__path"><span class="ui-diff__dir">services/billing/</span><b>settle.ts</b></span>
+    <span class="ui-spacer"></span>
+    <span class="ui-diff__stat"><b class="is-add"><span class="ui-diff__was">+3</span><span class="ui-diff__now">+4</span></b><b class="is-del"><span class="ui-diff__was">&minus;2</span><span class="ui-diff__now">&minus;3</span></b><span class="ui-diff__bar" aria-hidden="true"><i class="is-add"></i><i class="is-add"></i><i class="is-add"></i><i class="is-del"></i><i class="is-del"></i></span></span>
+  </div>
+  <div class="ui-diff__hunk"><span>@@ -38,10 +38,11 @@</span> <em class="ui-diff__sig">function settleJob(job, i = 0) {</em></div>
+  <div class="ui-diff__lines">
+    <div class="ui-diff__ln"><i>38</i><i>38</i><span class="ui-diff__code" data-i="1"><span class="ui-diff__ind">  </span><span class="k">const</span> cfg = <span class="f">loadConfig</span>(<span class="s">"ledger"</span>);</span></div>
+    <div class="ui-diff__ln is-del"><i>39</i><i></i><span class="ui-diff__code" data-i="1"><span class="ui-diff__ind">  </span><span class="k">while</span> (i++ &lt; <mark class="ui-diff__w"><span class="n">5</span></mark>) {</span></div>
+    <div class="ui-diff__ln is-add"><i></i><i>39</i><span class="ui-diff__code" data-i="1"><span class="ui-diff__ind">  </span><span class="k">while</span> (i++ &lt; <mark class="ui-diff__w">cfg.max</mark>) {</span></div>
+    <div class="ui-diff__ln is-target" data-diff-target><i>40</i><i>40</i><span class="ui-diff__code" data-i="2"><span class="ui-diff__ind">    </span><span class="k">const</span> res = <span class="k">await</span> <span class="f">post</span>(job, <mark class="ui-diff__w"><span class="n">8000</span></mark>);</span></div>
+    <div class="ui-diff__sug" data-diff-sug><div class="ui-diff__ln is-add"><i></i><i>40</i><span class="ui-diff__code" data-i="2"><span class="ui-diff__ind">    </span><span class="k">const</span> res = <span class="k">await</span> <span class="f">post</span>(job, <mark class="ui-diff__w">cfg.timeout</mark>);</span></div></div>
+    <div class="ui-diff__thread">
+      <div class="ui-diff__by">
+        <span class="ui-avatar" data-tone="4">MO</span>
+        <span class="ui-diff__name">Mara Okafor</span>
+        <span class="ui-diff__time">2m</span>
+        <span class="ui-spacer"></span>
+        <span class="ui-diff__act" data-diff-act>
+          <button class="ui-btn ui-btn--sm ui-diff__apply" type="button" tabindex="-1" data-diff-apply><span class="ui-diff__lbl">Aplicar sugerencia</span><i class="ui-diff__spin" aria-hidden="true"></i></button>
+          <span class="ui-chip ui-diff__done"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Aplicada</span>
+        </span>
+      </div>
+      <div class="ui-diff__msg">Usa <code>cfg.timeout</code> aquí, como en el bucle.</div>
+    </div>
+    <div class="ui-diff__ln"><i>41</i><i>41</i><span class="ui-diff__code" data-i="2"><span class="ui-diff__ind">    </span><span class="k">if</span> (res.ok) <span class="k">return</span> res.receipt;</span></div>
+    <div class="ui-diff__ln is-del"><i>42</i><i></i><span class="ui-diff__code" data-i="2"><span class="ui-diff__ind">    </span><span class="k">await</span> <span class="f">sleep</span>(<mark class="ui-diff__w"><span class="n">1000</span></mark>);</span></div>
+    <div class="ui-diff__ln is-add"><i></i><i>42</i><span class="ui-diff__code" data-i="2"><span class="ui-diff__ind">    </span><span class="k">await</span> <span class="f">sleep</span>(<mark class="ui-diff__w"><span class="f">backoff</span>(i, cfg.baseMs)</mark>);</span></div>
+    <div class="ui-diff__ln is-add"><i></i><i>43</i><span class="ui-diff__code" data-i="2"><span class="ui-diff__ind">    </span>log.<span class="f">warn</span>(<span class="s">"retry"</span>, job.id);</span></div>
+    <div class="ui-diff__ln"><i>43</i><i>44</i><span class="ui-diff__code" data-i="1"><span class="ui-diff__ind">  </span>}</span></div>
+    <div class="ui-diff__ln"><i>44</i><i>45</i><span class="ui-diff__code" data-i="1"><span class="ui-diff__ind">  </span><span class="k">throw new</span> <span class="f">SettleError</span>(job.id);</span></div>
+    <div class="ui-diff__ln"><i>45</i><i>46</i><span class="ui-diff__code" data-i="0">}</span></div>
+    <div class="ui-diff__ln"><i>46</i><i>47</i><span class="ui-diff__code" data-i="0"></span></div>
+    <div class="ui-diff__ln"><i>47</i><i>48</i><span class="ui-diff__code" data-i="0"><span class="k">export default</span> settleJob;</span></div>
+  </div>
+</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section ground-inverse" id="producto" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}'>
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Un diff que se revisa solo.</h2>
+      <p>Hunk analiza cada cambio contra las reglas de tu equipo: estilo, seguridad y rendimiento. Cada comentario llega con el arreglo propuesto, listo para aplicar.</p>
+    </div>
+    <div class="hunk-rows">
+      <div class="hunk-row"><b>Reglas del equipo</b><span>estilo, patrones y convenciones propias</span></div>
+      <div class="hunk-row"><b>Detección de riesgos</b><span>concurrencia, errores silenciosos y casos límite</span></div>
+      <div class="hunk-row"><b>Arreglo propuesto</b><span>cada comentario incluye el cambio exacto</span></div>
+      <div class="hunk-row"><b>Aplicación en un clic</b><span>desde GitHub, GitLab o tu editor</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="resultados">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Los números de Hunk.</h2>
+      <p>Menos espera entre abrir un pull request y aprobarlo. Sin configuraciones obligatorias.</p>
+    </div>
+    <div class="grid hunk-stats" data-moment="counter-rolls">
+      <div class="span-4"><div class="hunk-stat"><p class="t-stat">4</p><p class="t-small muted">minutos de media entre abrir un pull request y aprobarlo</p></div></div>
+      <div class="span-4"><div class="hunk-stat"><p class="t-stat">26</p><p class="t-small muted">integraciones disponibles, GitHub y GitLab incluidos</p></div></div>
+      <div class="span-4"><div class="hunk-stat"><p class="t-stat">0</p><p class="t-small muted">configuraciones obligatorias para empezar a revisar</p></div></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contacto">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head"><h2>Tu próximo diff ya está esperando.</h2></div>
+      <a class="btn btn--primary btn--xl btn--wide" href="mailto:hello@hunk.example">Empieza una revisión gratis<svg class="m-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <a class="span-6 footer__mark" href="#"><span class="mark" data-mark="ring"></span>Hunk</a>
+        <div class="span-3 start-7 footer__col"><h4>Navegación</h4><ul><li><a href="#producto">Producto</a></li><li><a href="#resultados">Resultados</a></li><li><a href="#contacto">Contacto</a></li></ul></div>
+        <div class="span-3 footer__col"><h4>Contacto</h4><ul><li><a href="mailto:hello@hunk.example">hello@hunk.example</a></li></ul></div>
+      </div>
+    </div>
+    <div class="footer__legal"><span>© 2026 Hunk</span><span>Hunk es una demo de producto; los datos mostrados son ilustrativos.</span></div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/moments/moments.js"></script>
+</body>
+</html>
